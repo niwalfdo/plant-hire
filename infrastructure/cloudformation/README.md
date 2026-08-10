@@ -23,11 +23,19 @@ aws cloudformation deploy \
     InstanceType=t3.small \
     DBInstanceClass=db.t4g.micro \
     GitHubOrgRepo=niwalfdo/plant-hire \
-    GitHubBranch=main \
+    GitHubEnvironment=production \
     CreateOIDCProvider=true \
   --capabilities CAPABILITY_NAMED_IAM \
   --no-fail-on-empty-changeset
 ```
+
+Because `.github/workflows/deploy.yml` uses `environment: production`, the deploy role OIDC `sub` claim is environment-based:
+
+```text
+repo:niwalfdo/plant-hire:environment:production
+```
+
+Workflow triggering still happens only on pushes to `main` (and `workflow_dispatch`). That branch filter is separate from the IAM trust policy.
 
 If your account already has a GitHub OIDC provider:
 

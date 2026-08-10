@@ -13,7 +13,7 @@ Metadata:
       - Label: { default: Database }
         Parameters: [DBName, DBUsername, DBInstanceClass, DBAllocatedStorage]
       - Label: { default: GitHub OIDC }
-        Parameters: [GitHubOrgRepo, GitHubBranch, CreateOIDCProvider, ExistingOIDCProviderArn]
+        Parameters: [GitHubOrgRepo, GitHubEnvironment, CreateOIDCProvider, ExistingOIDCProviderArn]
 
 Parameters:
   ProjectName:
@@ -60,9 +60,10 @@ Parameters:
     Type: String
     Default: niwalfdo/plant-hire
     Description: GitHub repository allowed to assume the deploy role (org/repo).
-  GitHubBranch:
+  GitHubEnvironment:
     Type: String
-    Default: main
+    Default: production
+    Description: GitHub Actions environment allowed to assume the deploy role.
   CreateOIDCProvider:
     Type: String
     Default: 'true'
@@ -392,8 +393,7 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-              StringLike:
-                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubOrgRepo}:ref:refs/heads/${GitHubBranch}
+                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubOrgRepo}:environment:${GitHubEnvironment}
       Policies:
         - PolicyName: PlantHireGitHubDeploy
           PolicyDocument:

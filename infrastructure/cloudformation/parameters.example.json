@@ -40,8 +40,8 @@
     "ParameterValue": "niwalfdo/plant-hire"
   },
   {
-    "ParameterKey": "GitHubBranch",
-    "ParameterValue": "main"
+    "ParameterKey": "GitHubEnvironment",
+    "ParameterValue": "production"
   },
   {
     "ParameterKey": "KeyName",
