@@ -43,8 +43,16 @@ export const useAuthStore = defineStore('auth', () => {
       initialized.value = true
     } catch (error) {
       user.value = null
-      if (axios.isAxiosError(error) && error.response?.status === 422) {
-        errorMessage.value = 'Invalid email or password.'
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 422) {
+          errorMessage.value = 'Invalid email or password.'
+        } else if (error.response?.status === 419) {
+          errorMessage.value = 'Session expired. Refresh the page and try again.'
+        } else if (error.response) {
+          errorMessage.value = `Login failed (${error.response.status}).`
+        } else {
+          errorMessage.value = 'Login failed. Check that the API is reachable.'
+        }
       } else {
         errorMessage.value = 'Login failed. Check that the API is reachable.'
       }

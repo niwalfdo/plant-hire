@@ -11,6 +11,8 @@ export const apiClient = axios.create({
   baseURL: apiBaseUrl,
   timeout: 15000,
   withCredentials: true,
+  // Axios 1.6+ only sends XSRF on same-origin by default; local Vite (:5173) -> API (:8080) is cross-origin.
+  withXSRFToken: true,
   xsrfCookieName: 'XSRF-TOKEN',
   xsrfHeaderName: 'X-XSRF-TOKEN',
   headers: {
