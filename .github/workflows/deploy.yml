@@ -29,11 +29,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Inspect GitHub OIDC subject claim
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const token = await core.getIDToken('sts.amazonaws.com')
+            const payload = token.split('.')[1]
+            const padded = payload + '='.repeat((4 - (payload.length % 4)) % 4)
+            const claims = JSON.parse(Buffer.from(padded, 'base64').toString('utf8'))
+            core.info(`OIDC aud: ${JSON.stringify(claims.aud)}`)
+            core.info(`OIDC sub: ${claims.sub}`)
+            if (!String(claims.sub).includes(':environment:production')) {
+              core.warning('Expected an environment-based OIDC sub claim for this deploy job')
+            }
+
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          audience: sts.amazonaws.com
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3

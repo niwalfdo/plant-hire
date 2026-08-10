@@ -22,20 +22,41 @@ aws cloudformation deploy \
     AllowedSshCidr="$(curl -fsS https://checkip.amazonaws.com)/32" \
     InstanceType=t3.small \
     DBInstanceClass=db.t4g.micro \
-    GitHubOrgRepo=niwalfdo/plant-hire \
+    GitHubOrgRepo=niwalfdo@19399547/plant-hire@1329317885 \
     GitHubEnvironment=production \
     CreateOIDCProvider=true \
   --capabilities CAPABILITY_NAMED_IAM \
   --no-fail-on-empty-changeset
 ```
 
-Because `.github/workflows/deploy.yml` uses `environment: production`, the deploy role OIDC `sub` claim is environment-based:
+Because `.github/workflows/deploy.yml` uses `environment: production`, the deploy role OIDC `sub` claim is environment-based. This repository also uses GitHub's immutable owner/repo ids in the subject prefix:
 
 ```text
-repo:niwalfdo/plant-hire:environment:production
+repo:niwalfdo@19399547/plant-hire@1329317885:environment:production
+```
+
+Do **not** trust the human-readable slug form (`repo:niwalfdo/plant-hire:...`) — AWS will reject it.
+
+Discover the prefix for any repo with:
+
+```bash
+gh api /repos/niwalfdo/plant-hire/actions/oidc/customization/sub
 ```
 
 Workflow triggering still happens only on pushes to `main` (and `workflow_dispatch`). That branch filter is separate from the IAM trust policy.
+
+After changing the trust policy, update the live stack before re-running Deploy:
+
+```bash
+aws cloudformation deploy \
+  --region ap-southeast-2 \
+  --stack-name plant-hire-demo \
+  --template-file infrastructure/cloudformation/infrastructure.yml \
+  --parameter-overrides \
+    GitHubOrgRepo=niwalfdo@19399547/plant-hire@1329317885 \
+    GitHubEnvironment=production \
+  --capabilities CAPABILITY_NAMED_IAM
+```
 
 If your account already has a GitHub OIDC provider:
 

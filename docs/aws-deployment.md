@@ -104,10 +104,16 @@ environment: production
 GitHub therefore issues an OIDC subject claim of the form:
 
 ```text
-repo:niwalfdo/plant-hire:environment:production
+repo:niwalfdo@19399547/plant-hire@1329317885:environment:production
 ```
 
-The IAM trust policy matches that claim exactly (audience `sts.amazonaws.com` plus the environment `sub`). It does **not** use a branch-based `sub` such as `repo:...:ref:refs/heads/main`.
+Notes:
+
+- The job uses an **environment** claim (`:environment:production`), not a branch claim (`:ref:refs/heads/main`).
+- This repository's OIDC subject prefix includes **immutable owner/repo ids** (`niwalfdo@19399547/plant-hire@1329317885`), not only the human-readable slug `niwalfdo/plant-hire`.
+- Confirm with: `gh api /repos/niwalfdo/plant-hire/actions/oidc/customization/sub`
+
+The IAM trust policy matches that claim exactly (audience `sts.amazonaws.com` plus the environment `sub`).
 
 Two separate controls still apply:
 
