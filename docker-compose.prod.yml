@@ -3,7 +3,7 @@
 
 services:
   nginx:
-    image: ${NGINX_IMAGE:-ghcr.io/niwalfdo/plant-hire-nginx:latest}
+    image: ${NGINX_IMAGE:-ghcr.io/niwalfdo/plant-hire/nginx:latest}
     container_name: plant-hire-nginx
     ports:
       - "80:80"
@@ -20,7 +20,7 @@ services:
         max-file: "3"
 
   backend:
-    image: ${BACKEND_IMAGE:-ghcr.io/niwalfdo/plant-hire-backend:latest}
+    image: ${BACKEND_IMAGE:-ghcr.io/niwalfdo/plant-hire/backend:latest}
     container_name: plant-hire-backend
     env_file:
       - path: .env.production
