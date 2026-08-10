@@ -58,8 +58,14 @@ Parameters:
     MaxValue: 100
   GitHubOrgRepo:
     Type: String
-    Default: niwalfdo/plant-hire
-    Description: GitHub repository allowed to assume the deploy role (org/repo).
+    # Must match GitHub's OIDC sub_claim_prefix (without the leading "repo:").
+    # Newer GitHub repos include immutable owner/repo ids: owner@id/repo@id
+    # Discover with: gh api /repos/OWNER/REPO/actions/oidc/customization/sub
+    Default: niwalfdo@19399547/plant-hire@1329317885
+    Description: >
+      Repository segment of the GitHub Actions OIDC sub claim (no "repo:" prefix).
+      For this repository the claim prefix is repo:niwalfdo@19399547/plant-hire@1329317885,
+      so this value must be niwalfdo@19399547/plant-hire@1329317885 — not the human slug.
   GitHubEnvironment:
     Type: String
     Default: production
