@@ -9,11 +9,30 @@ if (import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL) {
 
 export const apiClient = axios.create({
   baseURL: apiBaseUrl,
-  timeout: 10000,
+  timeout: 15000,
   withCredentials: true,
+  // Axios 1.6+ only sends XSRF on same-origin by default; local Vite (:5173) -> API (:8080) is cross-origin.
+  withXSRFToken: true,
+  xsrfCookieName: 'XSRF-TOKEN',
+  xsrfHeaderName: 'X-XSRF-TOKEN',
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
     'X-Requested-With': 'XMLHttpRequest',
   },
 })
+
+let csrfReady: Promise<void> | null = null
+
+export async function ensureCsrfCookie(): Promise<void> {
+  if (!csrfReady) {
+    csrfReady = apiClient.get('/sanctum/csrf-cookie').then(() => undefined)
+  }
+
+  try {
+    await csrfReady
+  } catch (error) {
+    csrfReady = null
+    throw error
+  }
+}

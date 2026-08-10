@@ -52,13 +52,20 @@ erDiagram
 5. **Restrict deletes** from customers/equipment that still have dependent hire/assignment rows, to avoid accidental destructive cascades.
 6. **No repositories** yet — Eloquent models are sufficient until query complexity justifies extraction.
 
+## Application layer (implemented)
+
+- Sanctum SPA login/logout + authenticated REST resources
+- CRUD for customers, equipment, operators, hire jobs
+- Hire-job status transitions with allowed-path validation
+- Equipment assignments on hire jobs (marks plant `on_hire`)
+- Vue management UI: dashboard, lists, forms, hire-job detail workflow
+
 ## What is intentionally not included yet
 
-- REST CRUD endpoints / Form Requests / API Resources
-- Login UI and authorisation policies
+- Fine-grained authorisation policies / roles
 - Overlap-prevention business rules for assignments
 - Billing/invoicing
-- Full Vue management screens
+- Compliance document upload UI
 
 ## Seeding
 
