@@ -95,14 +95,12 @@ CORS:
 
 MySQL is the authoritative store for relational domain data.
 
-Current migrations only include Laravel defaults plus Sanctum personal access tokens:
+Laravel defaults plus Sanctum personal access tokens are present, along with the plant-hire domain schema documented in [domain-model.md](domain-model.md):
 
-- users / password reset / sessions
-- cache tables
-- jobs / failed jobs
-- personal access tokens
-
-Domain tables (customers, equipment, operators, hire jobs, etc.) are intentionally deferred.
+- customers, equipment, operators
+- hire_jobs, equipment_assignments
+- compliance_documents (polymorphic, S3-ready metadata)
+- hire_job_status_histories
 
 ## Authentication direction
 

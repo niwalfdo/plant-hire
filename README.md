@@ -216,11 +216,12 @@ See [docs/github-flow.md](docs/github-flow.md) for the full workflow.
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [Domain model](docs/domain-model.md)
 - [CakePHP → Laravel migration strategy](docs/migration-strategy.md)
 - [GitHub Flow](docs/github-flow.md)
 
 ## Current scope / next step
 
-This phase delivers infrastructure and a minimal working vertical slice only.
+Infrastructure and domain modelling are in place (migrations, Eloquent models, factories, demo seed data, status history).
 
-**Recommended next step:** domain/database modelling for Users, Customers, Equipment, Operators, Hire Jobs, assignments, compliance documents, and status history — still without full UI feature build-out.
+**Recommended next step:** REST API resources for Customers / Equipment / Hire Jobs (Form Requests, API Resources, policies), then Vue management screens.
