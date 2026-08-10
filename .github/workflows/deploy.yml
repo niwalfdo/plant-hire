@@ -121,6 +121,9 @@ jobs:
           NGINX_IMAGE: ${{ steps.meta.outputs.nginx }}
         run: |
           PARAMS_FILE="$(mktemp)"
+          # Embed deploy.sh from this checkout. Fetching it from the GitHub API with
+          # GITHUB_TOKEN on EC2 returns 401 (Bearer token is not reliable off-runner).
+          SCRIPT_B64="$(base64 -w0 scripts/aws/deploy.sh)"
           jq -n \
             --arg region "${AWS_REGION}" \
             --arg stack "${STACK_NAME}" \
@@ -128,19 +131,19 @@ jobs:
             --arg nginx "${NGINX_IMAGE}" \
             --arg actor "${GITHUB_ACTOR}" \
             --arg token "${GITHUB_TOKEN}" \
-            --arg sha "${GITHUB_SHA}" \
+            --arg script_b64 "${SCRIPT_B64}" \
             '{
               commands: [
                 "set -euo pipefail",
-                ("export AWS_REGION=" + $region),
-                ("export STACK_NAME=" + $stack),
-                ("export BACKEND_IMAGE=" + $backend),
-                ("export NGINX_IMAGE=" + $nginx),
-                ("export GHCR_USER=" + $actor),
-                ("export GHCR_TOKEN=" + $token),
+                ("export AWS_REGION=" + ($region | @sh)),
+                ("export STACK_NAME=" + ($stack | @sh)),
+                ("export BACKEND_IMAGE=" + ($backend | @sh)),
+                ("export NGINX_IMAGE=" + ($nginx | @sh)),
+                ("export GHCR_USER=" + ($actor | @sh)),
+                ("export GHCR_TOKEN=" + ($token | @sh)),
                 "export APP_DIR=/opt/plant-hire",
                 "mkdir -p /opt/plant-hire/scripts /opt/plant-hire/logs",
-                ("curl -fsSL -H \"Authorization: Bearer " + $token + "\" -H \"Accept: application/vnd.github.raw\" \"https://api.github.com/repos/niwalfdo/plant-hire/contents/scripts/aws/deploy.sh?ref=" + $sha + "\" -o /opt/plant-hire/scripts/deploy.sh"),
+                ("echo " + ($script_b64 | @sh) + " | base64 -d > /opt/plant-hire/scripts/deploy.sh"),
                 "chmod +x /opt/plant-hire/scripts/deploy.sh",
                 "/opt/plant-hire/scripts/deploy.sh"
               ]

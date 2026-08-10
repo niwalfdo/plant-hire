@@ -180,6 +180,8 @@ ghcr.io/niwalfdo/plant-hire/nginx:<git-sha>
 
 Tradeoff: GHCR was chosen over ECR to avoid an extra AWS registry service while still using immutable SHA tags and OIDC-friendly CI. Provenance/SBOM attestations are disabled in the deploy workflow because GHCR frequently returns `denied` when pushing those attestation manifests.
 
+The SSM step embeds `scripts/aws/deploy.sh` from the Actions checkout (base64) instead of curling the GitHub Contents API on the instance. Passing `GITHUB_TOKEN` as a Bearer header from EC2 was returning HTTP 401.
+
 ## RDS
 
 - private subnets only
