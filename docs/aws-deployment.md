@@ -95,17 +95,32 @@ aws ssm put-parameter \
 
 CloudFormation creates (or reuses) the GitHub OIDC provider and `GitHubDeployRole`.
 
-Trust is restricted to:
+The deploy job in `.github/workflows/deploy.yml` uses:
+
+```yaml
+environment: production
+```
+
+GitHub therefore issues an OIDC subject claim of the form:
 
 ```text
-repo:niwalfdo/plant-hire:ref:refs/heads/main
+repo:niwalfdo/plant-hire:environment:production
 ```
+
+The IAM trust policy matches that claim exactly (audience `sts.amazonaws.com` plus the environment `sub`). It does **not** use a branch-based `sub` such as `repo:...:ref:refs/heads/main`.
+
+Two separate controls still apply:
+
+| Control | Where | Purpose |
+|---|---|---|
+| Workflow trigger | `on.push.branches: [main]` in `deploy.yml` | Only run deploy after `main` updates (or manual dispatch) |
+| OIDC trust | CloudFormation `GitHubDeployRole` | Only the GitHub Environment `production` may assume the role |
 
 Why OIDC instead of access keys:
 
 - short-lived credentials
 - no long-lived secrets in GitHub
-- repository/branch-scoped trust
+- repository- and environment-scoped trust
 
 Set GitHub Actions secret:
 
@@ -114,6 +129,8 @@ AWS_DEPLOY_ROLE_ARN=<GitHubDeployRoleArn output>
 ```
 
 in Environment `production`.
+
+After changing the trust policy in CloudFormation, update the stack so IAM picks up the new condition before re-running deploy.
 
 ## Runtime IAM (EC2)
 
