@@ -99,8 +99,8 @@ tinker: ## Open Laravel Tinker
 	$(COMPOSE) exec -u app $(BACKEND) php artisan tinker
 
 prod-config: ## Validate production compose file syntax
-	BACKEND_IMAGE=ghcr.io/niwalfdo/plant-hire-backend:local \
-	NGINX_IMAGE=ghcr.io/niwalfdo/plant-hire-nginx:local \
+	BACKEND_IMAGE=ghcr.io/niwalfdo/plant-hire/backend:local \
+	NGINX_IMAGE=ghcr.io/niwalfdo/plant-hire/nginx:local \
 	$(COMPOSE) -f docker-compose.prod.yml config >/dev/null
 	@echo "docker-compose.prod.yml OK"
 

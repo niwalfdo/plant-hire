@@ -171,14 +171,14 @@ feature branch -> PR -> ci.yml
                  +-> migrate + optimise + /api/ready check
 ```
 
-Images:
+Images (repo-scoped GHCR names for reliable `GITHUB_TOKEN` package permissions):
 
 ```text
-ghcr.io/niwalfdo/plant-hire-backend:<git-sha>
-ghcr.io/niwalfdo/plant-hire-nginx:<git-sha>
+ghcr.io/niwalfdo/plant-hire/backend:<git-sha>
+ghcr.io/niwalfdo/plant-hire/nginx:<git-sha>
 ```
 
-Tradeoff: GHCR was chosen over ECR to avoid an extra AWS registry service while still using immutable SHA tags and OIDC-friendly CI.
+Tradeoff: GHCR was chosen over ECR to avoid an extra AWS registry service while still using immutable SHA tags and OIDC-friendly CI. Provenance/SBOM attestations are disabled in the deploy workflow because GHCR frequently returns `denied` when pushing those attestation manifests.
 
 ## RDS
 
