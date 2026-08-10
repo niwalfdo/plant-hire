@@ -2,18 +2,19 @@
 
 Portfolio-quality demo application that showcases a modern **Laravel + Vue + Docker** stack with an AWS-oriented architecture.
 
-This project is intentionally generic. It does **not** copy any proprietary plant-hire system, branding, or business logic. Domain features (customers, equipment, operators, hire jobs) will be added in later phases.
+This project is intentionally generic. It does **not** copy any proprietary plant-hire system, branding, or business logic.
 
 ## What this repository includes
 
 ### Local development
 
 - Explicit Docker Compose development environment (no Laravel Sail)
-- Laravel 13 REST API (PHP 8.4) with Sanctum prepared for first-party SPA cookie auth
-- Vue 3 + TypeScript SPA (Vite, Vue Router, Pinia, Axios, Tailwind CSS)
+- Laravel 13 REST API (PHP 8.4) with Sanctum SPA cookie auth
+- Vue 3 + TypeScript management UI (Vite, Vue Router, Pinia, Axios, Tailwind CSS)
 - MySQL 8, Redis, Mailpit, Nginx, PHP-FPM
 - Health/readiness endpoints (`GET /api/health`, `GET /api/ready`)
-- Domain models/migrations for customers, equipment, operators, hire jobs, assignments, compliance, status history
+- Domain CRUD for customers, equipment, operators, hire jobs, assignments, and status transitions
+- Seeded demo dispatcher account and sample fleet/hire data
 
 ### AWS demonstration deployment
 
@@ -45,6 +46,7 @@ cp .env.example .env
 #   id -u   # e.g. 501
 #   id -g   # e.g. 20
 make setup
+make seed
 ```
 
 `make setup` will:
@@ -54,38 +56,36 @@ make setup
 3. Start containers
 4. Install Composer and npm dependencies
 5. Generate the Laravel application key
-6. Run migrations (Laravel/Sanctum default tables only)
+6. Run migrations
 
-Manual equivalent:
+## Demo login
 
-```bash
-cp .env.example .env
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
-make build
-make up
-make composer-install
-make key-generate
-make migrate
-make npm-install
-```
+After seeding (`make seed`):
+
+| Field | Value |
+|---|---|
+| Email | `demo@plant-hire.local` |
+| Password | `password` |
+
+Open the Vue app at http://localhost:5173 and sign in.
 
 ## Useful URLs
 
 | Service | URL |
 |---|---|
+| Vue SPA | http://localhost:5173 |
 | Laravel API / Nginx | http://localhost:8080 |
 | Health endpoint | http://localhost:8080/api/health |
-| Vue development server | http://localhost:5173 |
 | Mailpit UI | http://localhost:8025 |
 | MySQL (optional host access) | `localhost:3306` |
 
-Internal Docker hostnames:
+## What you can demonstrate
 
-- MySQL: `mysql`
-- Redis: `redis`
-- Mailpit SMTP: `mailpit:1025`
-- PHP-FPM: `backend:9000`
+1. Sign in as the demo dispatcher
+2. Browse the operations dashboard
+3. Manage customers, equipment, and operators
+4. Create a hire job, advance its status (`draft → quoted → confirmed → in_progress → completed`)
+5. Assign plant (+ optional operator) to a hire job and review status history
 
 ## Developer commands
 
@@ -93,22 +93,9 @@ Internal Docker hostnames:
 make help              # List commands
 make up                # Start services
 make down              # Stop services
-make build             # Build images
-make rebuild           # Rebuild without cache
-make restart           # Restart services
-make logs              # Tail logs
-make ps                # Service status
-make backend-shell     # Shell into PHP container
-make frontend-shell    # Shell into Node container
-make mysql-shell       # MySQL client
-make redis-cli         # Redis CLI
-make composer-install  # Install PHP deps
-make npm-install       # Install JS deps
-make migrate           # Run migrations
-make fresh             # Recreate volumes + reinstall + migrate
+make seed              # Seed demo data
 make test              # Backend tests
 make pint              # Format PHP
-make pint-test         # Pint check mode
 make lint              # Frontend lint
 make frontend-build    # Production frontend build
 make artisan c="..."   # Run artisan command
@@ -135,17 +122,13 @@ Logical separation:
 - `docker/` — infrastructure definitions
 - `docs/` — architecture and migration guidance
 
-### Authentication direction
+### Authentication
 
-Preferred approach: **first-party SPA cookie/session authentication** using Laravel Sanctum.
+First-party SPA cookie/session authentication via Laravel Sanctum:
 
-Why:
-
-- Frontend and API are intended to be same-site / first-party in production
-- Cookie + CSRF protection is a strong default for browser SPAs
-- Avoids long-lived bearer tokens in frontend storage
-
-Token authentication remains available via Sanctum personal access tokens for non-browser clients if needed later.
+- `GET /sanctum/csrf-cookie`
+- `POST /login` / `POST /logout`
+- `GET /api/user` and protected `/api/*` resources
 
 ## Testing
 
@@ -162,44 +145,12 @@ Frontend:
 - Lint: `make lint`
 - Type-check + production build: `make frontend-build`
 
-A larger frontend unit-test suite is intentionally deferred.
-
 ## CI/CD
 
 | Workflow | Purpose |
 |---|---|
 | `.github/workflows/ci.yml` | Lint/test/build on PRs and `main` |
 | `.github/workflows/deploy.yml` | Build GHCR images and deploy to EC2 after `main` updates |
-
-Deployment path:
-
-```text
-merge to main -> ci.yml -> deploy.yml -> OIDC -> SSM -> EC2 Docker -> /api/ready
-```
-
-## AWS demonstration mode
-
-```text
-Internet -> EC2 (Nginx + Laravel + Vue build + Redis)
-              |-> RDS MySQL (private)
-              |-> S3 uploads (private)
-              |-> CloudWatch logs
-```
-
-Intentionally omitted for cost/simplicity: ALB, Auto Scaling, NAT Gateway, ElastiCache, CloudFront, Multi-AZ RDS.
-
-Full guide: [docs/aws-deployment.md](docs/aws-deployment.md).
-
-## Branching / GitHub Flow
-
-This repo uses GitHub Flow:
-
-- `main` is the default, always-deployable branch
-- Create short-lived branches (`feature/*`, `fix/*`, `chore/*`, `docs/*`)
-- Open pull requests into `main`
-- Merge only after review and green CI
-
-See [docs/github-flow.md](docs/github-flow.md) for the full workflow.
 
 ## Documentation
 
@@ -210,8 +161,9 @@ See [docs/github-flow.md](docs/github-flow.md) for the full workflow.
 - [CakePHP → Laravel migration strategy](docs/migration-strategy.md)
 - [GitHub Flow](docs/github-flow.md)
 
-## Current scope / next step
+## Intentionally deferred
 
-Local Docker, domain modelling, and AWS/production deployment scaffolding are in place.
-
-**Recommended next step:** REST API resources for Customers / Equipment / Hire Jobs (Form Requests, API Resources, policies), then Vue management screens.
+- Compliance document upload UI
+- Assignment overlap-prevention rules
+- Billing/invoicing
+- Role-based authorisation policies beyond authenticated access

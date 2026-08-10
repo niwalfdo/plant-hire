@@ -64,27 +64,30 @@ Design notes:
 
 ## API communication
 
-Current public endpoints:
+Public / probe endpoints:
 
-- `GET /api/health` — liveness/status used by the Vue dashboard
-- `GET /api/ready` — readiness probe for deployment (database dependency only; no secrets/hostnames)
+- `GET /api/health` — liveness/status
+- `GET /api/ready` — readiness probe for deployment
 
-Health response shape:
+Auth (Sanctum SPA):
 
-```json
-{
-  "status": "ok",
-  "service": "plant-hire-api",
-  "checks": {
-    "database": "ok"
-  }
-}
-```
+- `GET /sanctum/csrf-cookie`
+- `POST /login`, `POST /logout`
+- `GET /api/user`
+
+Authenticated domain resources:
+
+- `GET /api/dashboard`
+- `/api/customers`, `/api/equipment`, `/api/operators`, `/api/hire-jobs`
+- `POST /api/hire-jobs/{id}/transition`
+- `POST|DELETE /api/hire-jobs/{id}/assignments...`
+
+Domain JSON uses Laravel API Resources (`{ data: ... }` / paginated `data` + `meta` + `links`).
 
 Frontend configuration:
 
 - `VITE_API_BASE_URL` points at the Nginx/API origin (default `http://localhost:8080`)
-- Axios uses `withCredentials: true` to support future Sanctum cookie auth
+- Axios uses `withCredentials: true` and fetches the CSRF cookie before mutating requests
 
 CORS:
 

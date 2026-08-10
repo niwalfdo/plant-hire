@@ -9,11 +9,28 @@ if (import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL) {
 
 export const apiClient = axios.create({
   baseURL: apiBaseUrl,
-  timeout: 10000,
+  timeout: 15000,
   withCredentials: true,
+  xsrfCookieName: 'XSRF-TOKEN',
+  xsrfHeaderName: 'X-XSRF-TOKEN',
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
     'X-Requested-With': 'XMLHttpRequest',
   },
 })
+
+let csrfReady: Promise<void> | null = null
+
+export async function ensureCsrfCookie(): Promise<void> {
+  if (!csrfReady) {
+    csrfReady = apiClient.get('/sanctum/csrf-cookie').then(() => undefined)
+  }
+
+  try {
+    await csrfReady
+  } catch (error) {
+    csrfReady = null
+    throw error
+  }
+}
