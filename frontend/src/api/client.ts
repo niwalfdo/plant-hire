@@ -1,8 +1,9 @@
 import axios from 'axios'
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
+// Empty string is valid for production same-origin deployments (Nginx serves SPA + /api).
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? ''
 
-if (!apiBaseUrl) {
+if (import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL) {
   console.warn('VITE_API_BASE_URL is not set. API requests will fail until it is configured.')
 }
 

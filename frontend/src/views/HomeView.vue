@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 
 import { useHealthStore } from '@/stores/health'
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? '(unset)'
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '(same-origin)'
 const healthStore = useHealthStore()
 const { state, health, errorMessage, isHealthy } = storeToRefs(healthStore)
 

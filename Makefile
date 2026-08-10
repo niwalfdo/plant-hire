@@ -7,7 +7,7 @@ FRONTEND ?= frontend
 	composer-install composer-update npm-install \
 	key-generate migrate migrate-fresh seed fresh \
 	test pint pint-test lint frontend-build \
-	artisan tinker setup
+	artisan tinker setup prod-config cfn-validate
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-22s\033[0m %s\n", $$1, $$2}'
@@ -97,6 +97,18 @@ artisan: ## Run an artisan command: make artisan c="route:list"
 
 tinker: ## Open Laravel Tinker
 	$(COMPOSE) exec -u app $(BACKEND) php artisan tinker
+
+prod-config: ## Validate production compose file syntax
+	BACKEND_IMAGE=ghcr.io/niwalfdo/plant-hire-backend:local \
+	NGINX_IMAGE=ghcr.io/niwalfdo/plant-hire-nginx:local \
+	$(COMPOSE) -f docker-compose.prod.yml config >/dev/null
+	@echo "docker-compose.prod.yml OK"
+
+cfn-validate: ## Validate CloudFormation template (requires AWS creds)
+	aws cloudformation validate-template \
+		--region $${AWS_REGION:-ap-southeast-2} \
+		--template-body file://infrastructure/cloudformation/infrastructure.yml >/dev/null
+	@echo "CloudFormation template OK"
 
 setup: ## First-time local setup
 	@test -f .env || cp .env.example .env
