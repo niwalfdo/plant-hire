@@ -64,3 +64,16 @@ Deployment remains separate and is not part of this workflow yet.
 - `fix/health-endpoint-cors`
 - `chore/bump-node-22`
 - `docs/aws-deployment-notes`
+
+## Protecting `main`
+
+Recommended GitHub settings for `main` (Settings → Branches → Add rule):
+
+- Require a pull request before merging
+- Dismiss stale pull request approvals when new commits are pushed
+- Require conversation resolution before merging
+- Require status checks: `Backend`, `Frontend`
+- Require branches to be up to date before merging
+- Block force pushes and branch deletion
+
+See [`.github/BRANCH_PROTECTION.md`](../.github/BRANCH_PROTECTION.md) for the exact `gh api` payload once GitHub CLI is authenticated (`gh auth login`).
