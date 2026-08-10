@@ -4,15 +4,25 @@ Portfolio-quality demo application that showcases a modern **Laravel + Vue + Doc
 
 This project is intentionally generic. It does **not** copy any proprietary plant-hire system, branding, or business logic. Domain features (customers, equipment, operators, hire jobs) will be added in later phases.
 
-## What this phase includes
+## What this repository includes
+
+### Local development
 
 - Explicit Docker Compose development environment (no Laravel Sail)
 - Laravel 13 REST API (PHP 8.4) with Sanctum prepared for first-party SPA cookie auth
 - Vue 3 + TypeScript SPA (Vite, Vue Router, Pinia, Axios, Tailwind CSS)
 - MySQL 8, Redis, Mailpit, Nginx, PHP-FPM
-- Health endpoint (`GET /api/health`) consumed by the Vue home screen
-- Backend feature test, Pint, ESLint/Prettier
-- GitHub Actions CI workflow (lint/test/build only; no deploy yet)
+- Health/readiness endpoints (`GET /api/health`, `GET /api/ready`)
+- Domain models/migrations for customers, equipment, operators, hire jobs, assignments, compliance, status history
+
+### AWS demonstration deployment
+
+- Production Docker images (`docker-compose.prod.yml`)
+- CloudFormation infrastructure in `infrastructure/cloudformation/`
+- GitHub Actions OIDC deploy workflow (`.github/workflows/deploy.yml`)
+- EC2 + RDS MySQL + S3 + CloudWatch + SSM-based deployment
+
+See [docs/aws-deployment.md](docs/aws-deployment.md).
 
 ## Requirements
 
@@ -156,51 +166,29 @@ A larger frontend unit-test suite is intentionally deferred.
 
 ## CI/CD
 
-GitHub Actions workflow: `.github/workflows/ci.yml`
+| Workflow | Purpose |
+|---|---|
+| `.github/workflows/ci.yml` | Lint/test/build on PRs and `main` |
+| `.github/workflows/deploy.yml` | Build GHCR images and deploy to EC2 after `main` updates |
 
-Runs on:
-
-- pushes to `main`
-- pull requests
-
-Current pipeline:
-
-1. Checkout
-2. Install backend dependencies
-3. Prepare Laravel test environment
-4. Run Pint (`--test`)
-5. Run backend tests
-6. Install frontend dependencies
-7. Lint frontend
-8. Type-check and build frontend
-
-Deployment is intentionally not included yet. A future workflow can be added as `.github/workflows/deploy.yml`.
-
-## Future AWS deployment (planned)
-
-Approximate target architecture:
+Deployment path:
 
 ```text
-Internet
-   |
- HTTPS
-   |
-  EC2 (Nginx + Laravel API + Vue production build)
-   |
-   +-- Amazon RDS MySQL
-   +-- Amazon S3 (uploads)
-   +-- CloudWatch (logs/metrics)
+merge to main -> ci.yml -> deploy.yml -> OIDC -> SSM -> EC2 Docker -> /api/ready
 ```
 
-Possible later additions: ALB, Auto Scaling, ElastiCache Redis, CloudFront, Route 53, ACM.
+## AWS demonstration mode
 
-Current design choices that support this later:
+```text
+Internet -> EC2 (Nginx + Laravel + Vue build + Redis)
+              |-> RDS MySQL (private)
+              |-> S3 uploads (private)
+              |-> CloudWatch logs
+```
 
-- Environment-driven configuration (no hard-coded infra hosts)
-- Filesystem disk selectable via env (local now, S3 later)
-- Redis/cache/queue/session drivers externalised
-- Logs can be redirected to stdout/stderr for CloudWatch agents
-- Dockerfiles structured for future multi-stage production builds
+Intentionally omitted for cost/simplicity: ALB, Auto Scaling, NAT Gateway, ElastiCache, CloudFront, Multi-AZ RDS.
+
+Full guide: [docs/aws-deployment.md](docs/aws-deployment.md).
 
 ## Branching / GitHub Flow
 
@@ -217,11 +205,13 @@ See [docs/github-flow.md](docs/github-flow.md) for the full workflow.
 
 - [Architecture](docs/architecture.md)
 - [Domain model](docs/domain-model.md)
+- [AWS deployment](docs/aws-deployment.md)
+- [AWS cost notes](docs/aws-cost-notes.md)
 - [CakePHP → Laravel migration strategy](docs/migration-strategy.md)
 - [GitHub Flow](docs/github-flow.md)
 
 ## Current scope / next step
 
-Infrastructure and domain modelling are in place (migrations, Eloquent models, factories, demo seed data, status history).
+Local Docker, domain modelling, and AWS/production deployment scaffolding are in place.
 
 **Recommended next step:** REST API resources for Customers / Equipment / Hire Jobs (Form Requests, API Resources, policies), then Vue management screens.

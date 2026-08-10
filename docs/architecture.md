@@ -6,16 +6,16 @@ This document describes the system architecture for the Plant Hire Management Sy
 
 ## System components
 
-| Component | Responsibility |
-|---|---|
-| Vue 3 SPA (`frontend/`) | User interface, client-side routing/state, API consumption |
-| Laravel 13 API on PHP 8.4 (`backend/`) | Business rules, persistence, authentication, REST endpoints |
-| Nginx | Reverse proxy / PHP request entrypoint |
-| PHP-FPM | Executes Laravel |
-| MySQL 8 | System of record |
-| Redis | Prepared for cache, queues, and sessions |
-| Mailpit | Local email capture/testing |
-| GitHub Actions | CI quality gates |
+| Component | Local responsibility | AWS demo responsibility |
+|---|---|---|
+| Vue 3 SPA (`frontend/`) | Vite dev server | Static build served by Nginx |
+| Laravel 13 API | PHP-FPM behind Nginx | Same, production image |
+| Nginx | API reverse proxy | SPA + `/api` same-origin gateway |
+| MySQL | Docker MySQL | Private Amazon RDS MySQL |
+| Redis | Docker Redis | Docker Redis on EC2 |
+| Mailpit | Local email UI | Not deployed (`MAIL_MAILER=log`) |
+| Object storage | Local disk | Private S3 bucket |
+| GitHub Actions | `ci.yml` | `ci.yml` + OIDC `deploy.yml` |
 
 ## Backend / frontend boundaries
 
@@ -64,11 +64,12 @@ Design notes:
 
 ## API communication
 
-Current public endpoint:
+Current public endpoints:
 
-- `GET /api/health`
+- `GET /api/health` — liveness/status used by the Vue dashboard
+- `GET /api/ready` — readiness probe for deployment (database dependency only; no secrets/hostnames)
 
-Response shape:
+Health response shape:
 
 ```json
 {
@@ -126,44 +127,36 @@ Login UI is not implemented in this phase.
 
 Drivers are environment-selected:
 
-| Concern | Local default | Future option |
+| Concern | Local default | AWS demo |
 |---|---|---|
-| Cache | `database` | `redis` / ElastiCache |
-| Queue | `database` | `redis` / SQS |
-| Session | `database` | `redis` |
+| Cache | `database` | `redis` (container) |
+| Queue | `database` | `redis` (container) |
+| Session | `database` | `redis` (container) |
 | Files | `local` | `s3` |
-
-Redis is provisioned now so switching later is configuration, not infrastructure invention.
 
 ## Logging and files
 
 - Local logs write to mounted Laravel storage.
-- For AWS, prefer `LOG_CHANNEL=stderr` (or structured stdout) and CloudWatch agent/sidecar collection.
-- Do not treat container-local disk as durable storage for uploads.
-- Laravel filesystem disks should switch to S3 in production via env vars (`FILESYSTEM_DISK`, `AWS_*`).
+- AWS production uses `LOG_CHANNEL=stderr` plus CloudWatch Agent collection from Docker/json logs.
+- Uploads must not rely on container-local disk; production uses private S3 via the EC2 instance role.
 
-## Future AWS deployment considerations
+## AWS demonstration deployment
 
-Target shape:
+See [aws-deployment.md](aws-deployment.md) and [aws-cost-notes.md](aws-cost-notes.md).
 
-- EC2 (or later ECS) running Nginx + PHP-FPM + built Vue assets
-- RDS MySQL
-- S3 for uploads
-- CloudWatch for logs/metrics
-- Later: ALB, Auto Scaling, ElastiCache, CloudFront, Route 53, ACM
+Current AWS shape:
 
-Constraints already respected:
-
-- No hard-coded infrastructure addresses
-- Compose service names (`mysql`, `redis`, `mailpit`) are local-only and overridden by env in other environments
-- Secrets stay outside images
-- CI is separate from deploy so production release can be added as an independent workflow
+- One public EC2 host running production Docker Compose (`nginx`, `backend`, `redis`)
+- Private RDS MySQL
+- Private S3 uploads bucket
+- GitHub Actions OIDC deploy role + SSM Run Command
+- Later scaling options (not in this phase): ALB, Auto Scaling, ElastiCache, CloudFront, ACM/Route 53
 
 ## Testing strategy
 
-- Backend: PHPUnit feature tests (health endpoint covered)
+- Backend: PHPUnit feature tests (health + ready + domain relationships)
 - Frontend: lint + TypeScript/build validation in CI
-- Domain characterisation tests will be added when modelling legacy behaviour
+- Production compose/CloudFormation validated before release
 
 ## Extensibility guidelines
 
